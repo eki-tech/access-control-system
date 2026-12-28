@@ -21,4 +21,25 @@ def catat_aktivitas(username, activity, status):
     with open(LOG_FILE, mode="a", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow([waktu, username, activity, status])
-        
+
+
+
+def tampilkan_riwayat():
+    init_log_file()
+    print("\n")
+    print("==================================")
+    print("    RIWAYAT AKTIVITAS PENGGUNA    ")
+    print("==================================")
+    with open(LOG_FILE, mode="r", newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        rows = list(reader)
+        if not rows:
+            print("Belum ada riwayat aktivitas.")
+
+        else:
+            print(f"{'Waktu':<20} | {'Username':<12} | {'Aktivitas':<10} | {'Status'}")
+            print("-" * 56)
+            for row in rows:
+                print(f"{row['timestamp']:<20} | {row['username']:<12} | {row['activity']:<10} | {row['status']}")
+    print("=====================================================================================================")
+    print("\n")
