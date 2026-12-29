@@ -1,4 +1,3 @@
-
 import json
 import os
 import hashlib
@@ -9,12 +8,35 @@ ITERATIONS = 100_000
 
 
 def load_users():
-    """Membaca data pengguna dari file JSON."""
+    """Membaca dan memvalidasi data pengguna dari JSON."""
     if not os.path.exists(DATA_FILE):
         return []
 
-    with open(DATA_FILE, "r") as file:
-        return json.load(file)
+    try:
+        with open(DATA_FILE, "r") as file:
+            users = json.load(file)
+
+    except json.JSONDecodeError as error:
+        raise ValueError("File JSON rusak atau format JSON tidak valid!") from error
+
+    except OSError as error:
+        raise ValueError("File pengguna gagal dibaca!") from error
+
+    if not isinstance(users, list):
+        raise ValueError("Format data pengguna harus berupa JSON list!")
+
+    required_fields = {
+        "username", "salt", "password_hash", "role"
+    }
+
+    for user in users:
+        if not isinstance(user, dict):
+            raise ValueError("Data pengguna memiliki format yang tidak sesuai!")
+
+        if not required_fields.issubset(user):
+            raise ValueError("Data pengguna tidak memiliki field yang lengkap!")
+
+    return users
 
 
 def save_users(users):
@@ -35,14 +57,33 @@ def hash_password(password, salt):
 
 def add_user(username, password, role="User"):
     """Menambahkan pengguna baru dengan password yang di-hash."""
-    users = load_users()
 
-    if any(user["username"] == username for user in users):
-        print("Username sudah terdaftar!")
+    if not isinstance(username, str) or not username.strip():
+        print("Username tidak boleh kosong!")
         return False
+
+    if not isinstance(password, str) or not password.strip():
+        print("Password tidak boleh kosong!")
+        return False
+
+    if len(password) < 8:
+        print("Password minimal 8 karakter!")
+        return False
+
+    username = username.strip()
 
     if role not in ["Admin", "User"]:
         print("Role harus Admin atau User!")
+        return False
+
+    try:
+        users = load_users()
+    except ValueError as error:
+        print(error)
+        return False
+
+    if any(user["username"] == username for user in users):
+        print("Username sudah terdaftar!")
         return False
 
     salt = secrets.token_hex(16)
@@ -56,7 +97,12 @@ def add_user(username, password, role="User"):
     }
 
     users.append(new_user)
-    save_users(users)
+
+    try:
+        save_users(users)
+    except OSError:
+        print("Data pengguna gagal disimpan!")
+        return False
 
     print("Pengguna berhasil ditambahkan!")
     return True
@@ -64,7 +110,11 @@ def add_user(username, password, role="User"):
 
 def view_users():
     """Menampilkan seluruh pengguna tanpa membuka data password."""
-    users = load_users()
+    try:
+        users = load_users()
+    except ValueError as error:
+        print(error)
+        return
 
     if not users:
         print("Belum ada pengguna.")
@@ -80,12 +130,21 @@ def view_users():
 
 def delete_user(username):
     """Menghapus pengguna berdasarkan username."""
-    users = load_users()
+    try:
+        users = load_users()
+    except ValueError as error:
+        print(error)
+        return False
 
     for user in users:
         if user["username"] == username:
             users.remove(user)
-            save_users(users)
+
+            try:
+                save_users(users)
+            except OSError:
+                print("Data pengguna gagal disimpan!")
+                return False
 
             print(f"Pengguna {username} berhasil dihapus!")
             return True
@@ -96,16 +155,25 @@ def delete_user(username):
 
 def update_user_role(username, new_role):
     """Mengubah role pengguna."""
-    users = load_users()
-
     if new_role not in ["Admin", "User"]:
         print("Role harus Admin atau User!")
+        return False
+
+    try:
+        users = load_users()
+    except ValueError as error:
+        print(error)
         return False
 
     for user in users:
         if user["username"] == username:
             user["role"] = new_role
-            save_users(users)
+
+            try:
+                save_users(users)
+            except OSError:
+                print("Data pengguna gagal disimpan!")
+                return False
 
             print(f"Role {username} berhasil diubah menjadi {new_role}!")
             return True

@@ -46,6 +46,34 @@ class TestUserManagement(unittest.TestCase):
 
         self.assertEqual(user["password_hash"], expected)
 
+    def test_empty_username(self):
+        self.assertFalse(
+            user_management.add_user("", "password123")
+        )
+
+    def test_empty_password(self):
+        self.assertFalse(
+            user_management.add_user("rasya", "")
+        )
+
+    def test_short_password(self):
+        self.assertFalse(
+            user_management.add_user("rasya", "1234567")
+        )
+
+    def test_invalid_json(self):
+        with open(user_management.DATA_FILE, "w") as file:
+            file.write("{data rusak")
+
+        with self.assertRaises(ValueError):
+            user_management.load_users()
+
+    def test_invalid_json_format(self):
+        with open(user_management.DATA_FILE, "w") as file:
+            json.dump({"username": "rasya"}, file)
+
+        with self.assertRaises(ValueError):
+            user_management.load_users()
     def test_delete_user(self):
         user_management.add_user("rasya", "password123")
         self.assertTrue(user_management.delete_user("rasya"))
