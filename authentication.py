@@ -1,8 +1,10 @@
+
 import json
 import os
 import hashlib
 import secrets
 import hmac
+import time
 
 USER_FILE = "data/users.json"
 MAX_ATTEMPTS = 5
@@ -10,6 +12,7 @@ LOCK_DURATION = 30
 
 login_attempts = {}
 locked_users = {}
+current_user = None
 
 
 def load_users():
@@ -18,7 +21,7 @@ def load_users():
         return []
 
     try:
-        with open(USER_FILE, "r") as file:
+        with open(USER_FILE, "r", encoding="utf-8") as file:
             return json.load(file)
     except (json.JSONDecodeError, FileNotFoundError):
         return []
@@ -28,7 +31,7 @@ def save_users(users):
     """Menyimpan data pengguna ke file JSON."""
     os.makedirs("data", exist_ok=True)
 
-    with open(USER_FILE, "w") as file:
+    with open(USER_FILE, "w", encoding="utf-8") as file:
         json.dump(users, file, indent=4)
 
 
@@ -84,48 +87,6 @@ def register(username, password, role="User"):
 
     return True, "Registrasi berhasil."
 
-    current_user = None
-
-
-def login(username, password):
-    """Memvalidasi username dan password pengguna."""
-    global current_user
-
-    users = load_users()
-
-    for user in users:
-        if user["username"] == username:
-            if verify_password(
-                password,
-                user["salt"],
-                user["password_hash"]
-            ):
-                current_user = user
-
-                return True, f"Selamat datang, {username}!"
-
-            return False, "Password salah."
-
-    return False, "Username tidak ditemukan."
-
-
-def logout():
-    """Mengakhiri sesi pengguna."""
-    global current_user
-
-    if current_user is None:
-        return False, "Tidak ada pengguna yang sedang login."
-
-    username = current_user["username"]
-    current_user = None
-
-    return True, f"{username} berhasil logout."
-
-    current_user = None
-
-
-import time
-
 
 def login(username, password):
     """Memvalidasi login dan membatasi percobaan gagal."""
@@ -145,7 +106,11 @@ def login(username, password):
 
     for user in users:
         if user["username"] == username:
-            if verify_password(password, user["salt"], user["password_hash"]):
+            if verify_password(
+                password,
+                user["salt"],
+                user["password_hash"]
+            ):
                 login_attempts[username] = 0
                 current_user = user
                 return True, f"Selamat datang, {username}!"
